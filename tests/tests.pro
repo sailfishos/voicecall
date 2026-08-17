@@ -2,8 +2,9 @@ TEMPLATE = subdirs
 
 store.file = store.pro
 controller.file = controller.pro
+bearer.file = bearer.pro
 
-SUBDIRS += store controller
+SUBDIRS += store controller bearer
 
 tests_xml.path = /opt/tests/voicecall/cellbroadcast
 tests_xml.files = tests.xml

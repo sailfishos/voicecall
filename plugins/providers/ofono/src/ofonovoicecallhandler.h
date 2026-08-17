@@ -31,6 +31,7 @@ class OfonoVoiceCallHandler : public AbstractVoiceCallHandler
     Q_OBJECT
 
     Q_PROPERTY(QString path READ path)
+    Q_PROPERTY(QString bearer READ bearer NOTIFY bearerChanged)
 
 public:
     explicit OfonoVoiceCallHandler(const QString &handlerId, const QString &path, OfonoVoiceCallProvider *provider,
@@ -51,6 +52,7 @@ public:
     bool isEmergency() const;
     bool isForwarded() const;
     bool isRemoteHeld() const;
+    QString bearer() const;
 
     // TODO: unimplemented - JB#35997
     QString parentHandlerId() const { return QString(); }
@@ -60,6 +62,7 @@ public:
 
 Q_SIGNALS:
     void validChanged(bool valid);
+    void bearerChanged(const QString &bearer);
 
 public Q_SLOTS:
     void answer();

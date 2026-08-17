@@ -28,7 +28,7 @@ BuildRequires:  pkgconfig(nemodevicelock)
 BuildRequires:  pkgconfig(systemd)
 BuildRequires:  pkgconfig(mlite5)
 BuildRequires:  pkgconfig(ssu-sysinfo)
-BuildRequires:  libqofono-qt5-devel >= 0.131
+BuildRequires:  libqofono-qt5-devel > 0.133
 
 %description
 %{summary}.
@@ -53,6 +53,7 @@ BuildRequires:  pkgconfig(TelepathyQt5Farstream)
 %package plugin-ofono
 Summary:    Voicecall plugin for calls using ofono
 Requires:   %{name} = %{version}-%{release}
+Requires:   libqofono-qt5 > 0.133
 Conflicts:  voicecall-qt5-plugin-telepathy
 BuildRequires:  pkgconfig(qofono-qt5)
 
@@ -76,6 +77,7 @@ Development files for %{name}.
 %package tests
 Summary:    Voicecall test package
 Requires:   %{name} = %{version}-%{release}
+Requires:   libqofono-qt5 > 0.133
 
 %description tests
 Tests for %{name}.
@@ -157,5 +159,6 @@ fi
 %{_libdir}/pkgconfig/voicecall-filter.pc
 
 %files tests
+/opt/tests/voicecall/tst_callbearer
 /opt/tests/voicecall/filter
 /opt/tests/voicecall/cellbroadcast

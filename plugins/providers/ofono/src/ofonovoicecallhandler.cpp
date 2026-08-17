@@ -66,6 +66,8 @@ OfonoVoiceCallHandler::OfonoVoiceCallHandler(const QString &handlerId, const QSt
     QObject::connect(d->ofonoVoiceCall, SIGNAL(lineIdentificationChanged(QString)), SIGNAL(lineIdChanged(QString)));
     QObject::connect(d->ofonoVoiceCall, SIGNAL(emergencyChanged(bool)), SIGNAL(emergencyChanged(bool)));
     QObject::connect(d->ofonoVoiceCall, SIGNAL(multipartyChanged(bool)), SIGNAL(multipartyChanged(bool)));
+    QObject::connect(d->ofonoVoiceCall, &QOfonoVoiceCall::bearerChanged,
+        this, [this]() { emit bearerChanged(bearer()); });
 
     QObject::connect(d->ofonoVoiceCall, SIGNAL(stateChanged(QString)), SLOT(onStatusChanged()));
 
@@ -176,6 +178,13 @@ bool OfonoVoiceCallHandler::isRemoteHeld() const
 {
     TRACE
     return false;
+}
+
+QString OfonoVoiceCallHandler::bearer() const
+{
+    Q_D(const OfonoVoiceCallHandler);
+    const QString value = d->ofonoVoiceCall->bearer();
+    return value.isEmpty() ? QStringLiteral("unknown") : value;
 }
 
 AbstractVoiceCallHandler::VoiceCallStatus OfonoVoiceCallHandler::status() const

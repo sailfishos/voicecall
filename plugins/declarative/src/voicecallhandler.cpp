@@ -3,6 +3,7 @@
 #include "voicecallmanager.h"
 #include "voicecallmodel.h"
 
+#include <QMetaMethod>
 #include <QTimer>
 #include <QDBusInterface>
 #include <QDBusPendingReply>
@@ -57,6 +58,7 @@ public:
     bool multiparty;
     bool forwarded;
     bool remoteHeld;
+    QString bearer = QStringLiteral("unknown");
 };
 
 /*!
@@ -115,6 +117,14 @@ void VoiceCallHandler::initialize()
     if (!(d->connected = success)) {
         QTimer::singleShot(2000, this, &VoiceCallHandler::initialize);
     } else {
+        // Older daemons don't advertise bearer changes.
+        const QMetaObject *iface = d->interface->metaObject();
+        const int signalIndex = iface->indexOfSignal("bearerChanged(QString)");
+        if (signalIndex >= 0) {
+            const int slotIndex = metaObject()->indexOfSlot("onBearerChanged(QString)");
+            connect(d->interface, iface->method(signalIndex), this, metaObject()->method(slotIndex));
+        }
+
         QDBusPendingCall call = d->interface->asyncCall("getProperties");
         QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(call, this);
         connect(watcher, &QDBusPendingCallWatcher::finished,
@@ -144,6 +154,7 @@ void VoiceCallHandler::onGetPropertiesFinished(QDBusPendingCallWatcher *watcher)
         d->remoteHeld = props["isRemoteHeld"].toBool();
         d->parentHandlerId = props["parentHandlerId"].toString();
 
+        onBearerChanged(props.value(QStringLiteral("bearer")).toString());
         emit providerIdChanged();
         emit durationChanged();
         emit statusChanged();
@@ -231,6 +242,16 @@ void VoiceCallHandler::onRemoteHeldChanged(bool remoteHeld)
     Q_D(VoiceCallHandler);
     d->remoteHeld = remoteHeld;
     emit remoteHeldChanged();
+}
+
+void VoiceCallHandler::onBearerChanged(const QString &bearer)
+{
+    Q_D(VoiceCallHandler);
+    const QString value = bearer.isEmpty() ? QStringLiteral("unknown") : bearer;
+    if (d->bearer != value) {
+        d->bearer = value;
+        emit bearerChanged();
+    }
 }
 
 void VoiceCallHandler::onMultipartyHandlerIdChanged(QString handlerId)
@@ -350,6 +371,12 @@ bool VoiceCallHandler::isRemoteHeld() const
 {
     Q_D(const VoiceCallHandler);
     return d->remoteHeld;
+}
+
+QString VoiceCallHandler::bearer() const
+{
+    Q_D(const VoiceCallHandler);
+    return d->bearer;
 }
 
 VoiceCallModel* VoiceCallHandler::childCalls() const

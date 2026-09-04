@@ -130,8 +130,7 @@ QVariant VoiceCallProviderModel::data(const QModelIndex &index, int role) const
 
     VoiceCallProviderData provider = d->providers.value(keys.value(index.row()));
 
-    switch(role)
-    {
+    switch (role) {
     case Qt::DisplayRole:
         return QVariant(provider.label);
     case ROLE_ID:

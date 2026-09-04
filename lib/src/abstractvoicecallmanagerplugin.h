@@ -32,8 +32,9 @@ class AbstractVoiceCallManagerPlugin : public QObject
     Q_PROPERTY(QString pluginId READ pluginId)
 
 public:
-    explicit AbstractVoiceCallManagerPlugin(QObject *parent = 0) : QObject(parent) {/*...*/}
-    virtual ~AbstractVoiceCallManagerPlugin() {/*...*/}
+    explicit AbstractVoiceCallManagerPlugin(QObject *parent = 0)
+        : QObject(parent) {}
+    virtual ~AbstractVoiceCallManagerPlugin() {}
 
     virtual QString pluginId() const = 0;
 

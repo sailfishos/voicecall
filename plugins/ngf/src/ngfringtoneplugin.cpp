@@ -33,8 +33,8 @@ class NgfRingtonePluginPrivate
 
 public:
     NgfRingtonePluginPrivate(NgfRingtonePlugin *q)
-        : q_ptr(q), manager(NULL), currentCall(NULL), activeCallCount(0), ngf(NULL), ringtoneEventId(0)
-    { /* ... */ }
+        : q_ptr(q), manager(nullptr), currentCall(nullptr), activeCallCount(0), ngf(nullptr), ringtoneEventId(0)
+    {}
 
     NgfRingtonePlugin *q_ptr;
     VoiceCallManagerInterface *manager;
@@ -147,7 +147,7 @@ void NgfRingtonePlugin::onVoiceCallStatusChanged(AbstractVoiceCallHandler *handl
 
     if (handler->status() != AbstractVoiceCallHandler::STATUS_INCOMING) {
         if (d->currentCall == handler) {
-            d->currentCall = NULL;
+            d->currentCall = nullptr;
 
             if (d->ringtoneEventId) {
                 DEBUG_T("Stopping ringtone");
@@ -166,7 +166,7 @@ void NgfRingtonePlugin::onVoiceCallDestroyed()
     Q_D(NgfRingtonePlugin);
 
     if (d->currentCall == sender()) {
-        d->currentCall = NULL;
+        d->currentCall = nullptr;
 
         if (d->ringtoneEventId) {
             DEBUG_T("Stopping ringtone");
@@ -245,4 +245,3 @@ void NgfRingtonePlugin::onEventPaused(quint32 eventId)
     Q_UNUSED(eventId)
     TRACE
 }
-

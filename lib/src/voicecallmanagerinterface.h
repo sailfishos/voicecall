@@ -55,8 +55,9 @@ public:
         TONE_RING
     } ToneType;
 
-    explicit VoiceCallManagerInterface(QObject *parent = 0) : QObject(parent) {/*...*/}
-    virtual ~VoiceCallManagerInterface() {/*...*/}
+    explicit VoiceCallManagerInterface(QObject *parent = 0)
+        : QObject(parent) {}
+    virtual ~VoiceCallManagerInterface() {}
 
     virtual QList<AbstractVoiceCallProvider*> providers() const = 0;
 

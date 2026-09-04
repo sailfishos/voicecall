@@ -68,8 +68,9 @@ public:
         ACTION_REJECT
     };
 
-    explicit AbstractVoiceCallHandler(QObject *parent = 0) : QObject(parent) {/* ... */}
-    virtual ~AbstractVoiceCallHandler() {/* ... */}
+    explicit AbstractVoiceCallHandler(QObject *parent = 0)
+        : QObject(parent) {}
+    virtual ~AbstractVoiceCallHandler() {}
 
     virtual AbstractVoiceCallProvider* provider() const = 0;
 

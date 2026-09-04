@@ -39,9 +39,9 @@ class VoiceCallManagerPrivate
 
 public:
     VoiceCallManagerPrivate(VoiceCallManager *q)
-        : q_ptr(q), activeVoiceCall(NULL),
+        : q_ptr(q), activeVoiceCall(nullptr),
           audioMode("earpiece"), isAudioRouted(false), isMicrophoneMuted(false), isSpeakerMuted(false)
-    {/* ... */}
+    {}
 
     VoiceCallManager *q_ptr;
 
@@ -450,4 +450,3 @@ void VoiceCallManager::resetCallDurationCounters()
     emit totalOutgoingCallDurationChanged();
     emit totalIncomingCallDurationChanged();
 }
-

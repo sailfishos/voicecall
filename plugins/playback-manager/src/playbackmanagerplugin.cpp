@@ -38,8 +38,9 @@ class PlaybackManagerPluginPrivate
 
 public:
     PlaybackManagerPluginPrivate(PlaybackManagerPlugin *q)
-        : q_ptr(q), manager(NULL)
-    { /* ... */ }
+        : q_ptr(q)
+        , manager(nullptr)
+    {}
 
     PlaybackManagerPlugin *q_ptr;
 

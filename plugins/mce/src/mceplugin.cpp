@@ -40,8 +40,8 @@ class McePluginPrivate
 public:
     McePluginPrivate(McePlugin *q)
         : q_ptr(q),
-          manager(NULL)
-    { /* ... */ }
+          manager(nullptr)
+    {}
 
     McePlugin *q_ptr;
 

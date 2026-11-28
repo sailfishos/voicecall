@@ -29,6 +29,15 @@
 #include <QDBusError>
 #include <QDBusConnection>
 #include <QDBusMetaType>
+#include <QHash>
+#include <QPointer>
+#include <QSet>
+#include <QTimer>
+
+/*
+ * How long a removed call whose handler lives on stays on the bus.
+ */
+static const int RemovedCallUnregisterDelay = 1000;
 
 class VoiceCallManagerDBusServicePrivate
 {
@@ -43,6 +52,10 @@ public:
 
     VoiceCallManagerInterface *manager;
     VoiceCallManagerDBusAdapter *managerAdapter;
+
+    // Registered at /calls/<handlerId>, and those removed but still registered
+    QHash<QString, QPointer<AbstractVoiceCallHandler> > registered;
+    QSet<QString> removing;
 };
 
 VoiceCallManagerDBusService::VoiceCallManagerDBusService(QObject *parent)
@@ -123,21 +136,47 @@ void VoiceCallManagerDBusService::finalize()
 void VoiceCallManagerDBusService::onVoiceCallAdded(AbstractVoiceCallHandler *handler)
 {
     TRACE
+    Q_D(VoiceCallManagerDBusService);
 
     // A provider coming back re-announces its calls: adapt each only once
     if (!handler->findChild<VoiceCallHandlerDBusAdapter *>(QString(), Qt::FindDirectChildrenOnly))
         new VoiceCallHandlerDBusAdapter(handler);
 
-    if (!QDBusConnection::sessionBus().registerObject("/calls/" + handler->handlerId(), handler)) {
+    const QString handlerId = handler->handlerId();
+    d->removing.remove(handlerId);
+    if (d->registered.value(handlerId) == handler)
+        return;     // back before its removal took effect, still registered
+
+    if (!QDBusConnection::sessionBus().registerObject("/calls/" + handlerId, handler)) {
         WARNING_T("Failed to register DBus object: %s", qPrintable(QDBusConnection::sessionBus().lastError().message()));
+        return;
     }
+    d->registered.insert(handlerId, handler);
 }
 
 void VoiceCallManagerDBusService::onVoiceCallRemoved(const QString &handlerId)
 {
     TRACE
+    Q_D(VoiceCallManagerDBusService);
 
-    QDBusConnection::sessionBus().unregisterObject("/calls/" + handlerId);
+    /*
+     * Unregistering now would drop the signals QtDBus still has queued,
+     * such as the last statusChanged. Deleted handlers are unregistered by
+     * QtDBus after those; others a little later.
+     */
+    QPointer<AbstractVoiceCallHandler> handler = d->registered.value(handlerId);
+    if (!handler) {
+        d->registered.remove(handlerId);
+        return;
+    }
+    d->removing.insert(handlerId);
+    QTimer::singleShot(RemovedCallUnregisterDelay, this, [this, handlerId]() {
+        Q_D(VoiceCallManagerDBusService);
+        if (!d->removing.remove(handlerId))
+            return;     // added again in the meantime
+        if (d->registered.take(handlerId))
+            QDBusConnection::sessionBus().unregisterObject("/calls/" + handlerId);
+    });
 }
 
 void VoiceCallManagerDBusService::onActiveVoiceCallChanged()

@@ -195,7 +195,8 @@ AbstractVoiceCallHandler::VoiceCallStatus OfonoVoiceCallHandler::status() const
     } else if (d->filterHasRun && (state == "incoming" || state == "disconnected")) {
         switch (d->filterAction) {
         case ACTION_CONTINUE:
-            return STATUS_INCOMING;
+            // An ended call is disconnected, even if it was incoming
+            return state == "disconnected" ? STATUS_DISCONNECTED : STATUS_INCOMING;
         case ACTION_IGNORE:
             return STATUS_IGNORED;
         case ACTION_REJECT:

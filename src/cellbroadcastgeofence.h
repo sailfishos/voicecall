@@ -27,6 +27,7 @@ public:
     explicit CellBroadcastGeoFence(QObject *parent = 0,
                                    QGeoPositionInfoSource *source = 0);
 
+    // resolved() is only emitted from the event loop
     void check(quint64 alertId, const QString &geometries, qint64 deadline,
                qint64 createdAt);
     void cancel(quint64 alertId);
@@ -49,11 +50,15 @@ private:
 
     QList<quint64> orderedAlertIds() const;
     void finish(quint64 alertId, bool display, const QString &state);
+    void resolveLater(quint64 alertId, bool display, const QString &state);
     void updateSource();
 
 private:
     QGeoPositionInfoSource *m_source;
     QHash<quint64, Request> m_requests;
+    // Answers known at check() time, replaced by a later check() or cancel()
+    QHash<quint64, quint64> m_deferred;
+    quint64 m_deferredSerial = 0;
     QTimer m_deadlineTimer;
 };
 

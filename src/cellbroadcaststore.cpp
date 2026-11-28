@@ -121,6 +121,13 @@ QString valueString(const QVariantMap &properties, const char *key)
     return properties.value(QString::fromLatin1(key)).toString();
 }
 
+// Alerts the catalog doesn't classify (e.g. ETWS) are shown
+QString displayPolicy(const QVariantMap &properties)
+{
+    const QString display = valueString(properties, "CellBroadcastDisplay");
+    return display.isEmpty() ? QStringLiteral("alert") : display;
+}
+
 int valueInt(const QVariantMap &properties, const char *key, int fallback = -1)
 {
     const QVariant value = properties.value(QString::fromLatin1(key));
@@ -757,7 +764,7 @@ CellBroadcastStore::StoreResult CellBroadcastStore::store(
         insertAlert.addBindValue(valueString(properties, "CellBroadcastTitle"));
         insertAlert.addBindValue(valueString(properties, "CellBroadcastAlertLevel"));
         insertAlert.addBindValue(valueString(properties, "CellBroadcastAttentionPolicy"));
-        insertAlert.addBindValue(valueString(properties, "CellBroadcastDisplay"));
+        insertAlert.addBindValue(displayPolicy(properties));
         insertAlert.addBindValue(state);
         insertAlert.addBindValue(timestamp);
         insertAlert.addBindValue(timestamp);
@@ -775,7 +782,8 @@ CellBroadcastStore::StoreResult CellBroadcastStore::store(
     const bool firstMessage = currentMessageId == 0;
     const bool newer = orderingResetForCandidate
             || updateIsNewer(candidateUpdate, currentUpdate);
-    const bool preferredLanguage = candidateUpdate == currentUpdate
+    // Another language of a held update; -1 means oFono sent no number
+    const bool preferredLanguage = !firstMessage && candidateUpdate == currentUpdate
             && candidateLanguageScore > currentLanguageScore;
     QVariantMap jsonProperties(properties);
     const QString currentRawGeometry = valueString(currentProperties, "Geometries");
@@ -810,7 +818,10 @@ CellBroadcastStore::StoreResult CellBroadcastStore::store(
                 && (eligible || (state != Active && state != Pending
                                  && state != AwaitingLocation)));
     const bool firstPresentable = state == Suppressed && currentGeoState.isEmpty();
+    // Another language of a dismissed warning stays dismissed
+    const bool acknowledgedVariant = state == Acknowledged && !firstMessage && !newer;
     const bool candidateNeedsGeoCheck = candidateSelected && eligible
+            && !acknowledgedVariant
             && needsGeoCheck(jsonProperties)
             && (firstMessage || newer || state == AwaitingLocation
                 || (preferredLanguage && (firstPresentable || geometryChanged)));
@@ -911,7 +922,7 @@ CellBroadcastStore::StoreResult CellBroadcastStore::store(
         updateAlert.addBindValue(valueString(properties, "CellBroadcastTitle"));
         updateAlert.addBindValue(valueString(properties, "CellBroadcastAlertLevel"));
         updateAlert.addBindValue(valueString(properties, "CellBroadcastAttentionPolicy"));
-        updateAlert.addBindValue(valueString(properties, "CellBroadcastDisplay"));
+        updateAlert.addBindValue(displayPolicy(properties));
         updateAlert.addBindValue(state);
         updateAlert.addBindValue(state == AwaitingLocation
                                  ? QStringLiteral("checking")
@@ -1348,6 +1359,11 @@ QVariantList CellBroadcastStore::geoFenceAlerts(
 
     for (quint64 alertId : alertIds) {
         const QVariantMap alert = readAlert(alertId);
+        // Only "outside the area" can become presentable
+        if (alert.value(QStringLiteral("State")).toInt() == Suppressed
+                && !presentationEligible(alert)) {
+            continue;
+        }
         if (!valueString(alert, "Geometries").isEmpty()) {
             result.append(alert);
         }

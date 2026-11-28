@@ -124,7 +124,9 @@ void VoiceCallManagerDBusService::onVoiceCallAdded(AbstractVoiceCallHandler *han
 {
     TRACE
 
-    new VoiceCallHandlerDBusAdapter(handler);
+    // A provider coming back re-announces its calls: adapt each only once
+    if (!handler->findChild<VoiceCallHandlerDBusAdapter *>(QString(), Qt::FindDirectChildrenOnly))
+        new VoiceCallHandlerDBusAdapter(handler);
 
     if (!QDBusConnection::sessionBus().registerObject("/calls/" + handler->handlerId(), handler)) {
         WARNING_T("Failed to register DBus object: %s", qPrintable(QDBusConnection::sessionBus().lastError().message()));
@@ -143,10 +145,10 @@ void VoiceCallManagerDBusService::onActiveVoiceCallChanged()
     TRACE
     Q_D(VoiceCallManagerDBusService);
 
+    // registerObject() refuses a path still registered
+    QDBusConnection::sessionBus().unregisterObject("/calls/active");
     if (d->manager->activeVoiceCall()) {
         DEBUG_T("VoiceCallManagerDBusService:: registering active voice call interface.");
         QDBusConnection::sessionBus().registerObject("/calls/active", d->manager->activeVoiceCall());
-    } else {
-        QDBusConnection::sessionBus().unregisterObject("/calls/active");
     }
 }

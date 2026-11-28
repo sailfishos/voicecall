@@ -273,6 +273,64 @@ void OfonoVoiceCallHandler::filter(VoiceCallFilterAction action)
     emit statusChanged(status());
 }
 
+/*
+ * CreateMultiparty joins the active and the held call, so those must be
+ * this call and callHandle. Failures are reported by the provider.
+ */
+void OfonoVoiceCallHandler::merge(const QString &callHandle)
+{
+    TRACE
+    Q_D(OfonoVoiceCallHandler);
+
+    if (!d->ofonoVoiceCallManager->isValid()) {
+        d->provider->reportCallControlError(QStringLiteral("CreateMultiparty: no connection to the modem"));
+        return;
+    }
+
+    const auto calls = d->provider->voiceCalls();
+    const AbstractVoiceCallHandler *other = nullptr;
+    for (AbstractVoiceCallHandler *call : calls) {
+        if (call->handlerId() == callHandle) {
+            other = call;
+            break;
+        }
+    }
+
+    if (!other) {
+        d->provider->reportCallControlError(
+                    QStringLiteral("CreateMultiparty: no call %1 on this modem").arg(callHandle));
+        return;
+    }
+
+    const VoiceCallStatus mine = status();
+    const VoiceCallStatus theirs = other->status();
+    if (!((mine == STATUS_ACTIVE && theirs == STATUS_HELD) || (mine == STATUS_HELD && theirs == STATUS_ACTIVE))) {
+        d->provider->reportCallControlError(QStringLiteral("CreateMultiparty: need one active and one held call"));
+        return;
+    }
+
+    d->ofonoVoiceCallManager->createMultiparty();
+}
+
+// PrivateChat: this call stays active, the rest goes on hold
+void OfonoVoiceCallHandler::split()
+{
+    TRACE
+    Q_D(OfonoVoiceCallHandler);
+
+    if (!d->ofonoVoiceCallManager->isValid()) {
+        d->provider->reportCallControlError(QStringLiteral("PrivateChat: no connection to the modem"));
+        return;
+    }
+
+    if (!isMultiparty()) {
+        d->provider->reportCallControlError(QStringLiteral("PrivateChat: the call is not in a conference"));
+        return;
+    }
+
+    d->ofonoVoiceCallManager->privateChat(path());
+}
+
 void OfonoVoiceCallHandler::timerEvent(QTimerEvent *event)
 {
     TRACE

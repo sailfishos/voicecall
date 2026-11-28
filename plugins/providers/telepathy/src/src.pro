@@ -3,6 +3,9 @@ TARGET = voicecall-telepathy-plugin
 
 PKGCONFIG += TelepathyQt5 TelepathyQt5Farstream
 
+# TelepathyQt's headers use 'register', which C++17 removed
+CONFIG += c++14
+
 #DEFINES += WANT_TRACE
 
 HEADERS += \

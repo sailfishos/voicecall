@@ -85,6 +85,9 @@ struct CellBroadcastAttentionProfile
 
     bool isValid() const;
     QString hapticSequence() const;
+
+    // soundFile is a regular file in directory, after resolving ".." and links
+    bool soundFileWithin(const QString &directory) const;
 };
 
 struct CellBroadcastCatalogEntry

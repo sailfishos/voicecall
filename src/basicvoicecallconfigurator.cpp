@@ -115,11 +115,12 @@ bool BasicVoiceCallConfigurator::installPlugin(AbstractVoiceCallManagerPlugin *p
         return false;
     }
 
-    d->plugins.insert(plugin->pluginId(), plugin);
-
     plugin->initialize();
+    // The caller deletes a plugin that fails to configure
     if (!plugin->configure(d->manager))
         return false;
+
+    d->plugins.insert(plugin->pluginId(), plugin);
     plugin->start();
     return true;
 }

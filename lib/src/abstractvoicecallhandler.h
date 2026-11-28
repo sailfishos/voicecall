@@ -23,15 +23,17 @@
 
 #include <QObject>
 #include <QDateTime>
+#include <QtGlobal>
+
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+Q_MOC_INCLUDE("abstractvoicecallprovider.h")
+#endif
 
 class AbstractVoiceCallProvider;
 
 class AbstractVoiceCallHandler : public QObject
 {
     Q_OBJECT
-
-    Q_ENUMS(VoiceCallStatus)
-    Q_ENUMS(VoiceCallFilterAction)
 
     Q_PROPERTY(QString handlerId READ handlerId CONSTANT)
     Q_PROPERTY(AbstractVoiceCallProvider* provider READ provider)
@@ -61,12 +63,14 @@ public:
         STATUS_REJECTED,
         STATUS_IGNORED
     };
+    Q_ENUM(VoiceCallStatus)
 
     enum VoiceCallFilterAction {
         ACTION_CONTINUE,
         ACTION_IGNORE,
         ACTION_REJECT
     };
+    Q_ENUM(VoiceCallFilterAction)
 
     explicit AbstractVoiceCallHandler(QObject *parent = 0) : QObject(parent) {/* ... */}
     virtual ~AbstractVoiceCallHandler() {/* ... */}

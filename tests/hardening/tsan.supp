@@ -1,0 +1,8 @@
+# ThreadSanitizer suppressions for tests/hardening/run.
+#
+# At exit the main thread destroys a QWaitCondition that the system Qt
+# created at startup and that a Qt-internal QThread last woke with
+# wakeAll(). Both accesses are inside the uninstrumented libQt5Core,
+# which joins that thread in a way TSan does not see. It shows up now
+# and then in any test binary, with no voicecall code in either stack.
+race:QWaitCondition::~QWaitCondition

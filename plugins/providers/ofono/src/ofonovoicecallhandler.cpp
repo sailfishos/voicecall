@@ -26,6 +26,7 @@
 #include <qofonovoicecallmanager.h>
 
 #include <QElapsedTimer>
+#include <QPointer>
 #include <QTimerEvent>
 
 class OfonoVoiceCallHandlerPrivate
@@ -35,7 +36,7 @@ class OfonoVoiceCallHandlerPrivate
 public:
     OfonoVoiceCallHandlerPrivate(OfonoVoiceCallHandler *q, const QString &pHandlerId, OfonoVoiceCallProvider *pProvider, QOfonoVoiceCallManager *manager)
         : q_ptr(q), handlerId(pHandlerId), provider(pProvider), ofonoVoiceCallManager(manager), ofonoVoiceCall(NULL)
-        , duration(0), durationTimerId(-1), isIncoming(false)
+        , duration(0), durationTimerId(-1), isIncoming(false), directionKnown(false)
     { /* ... */ }
 
     OfonoVoiceCallHandler *q_ptr;
@@ -44,13 +45,15 @@ public:
 
     OfonoVoiceCallProvider *provider;
 
-    QOfonoVoiceCallManager *ofonoVoiceCallManager;
+    // Owned by the provider
+    QPointer<QOfonoVoiceCallManager> ofonoVoiceCallManager;
     QOfonoVoiceCall *ofonoVoiceCall;
 
     quint64 duration;
     int durationTimerId;
     QElapsedTimer elapsedTimer;
     bool isIncoming;
+    bool directionKnown;
     bool filterHasRun = false;
     AbstractVoiceCallHandler::VoiceCallFilterAction filterAction = AbstractVoiceCallHandler::ACTION_CONTINUE;
 };
@@ -68,6 +71,9 @@ OfonoVoiceCallHandler::OfonoVoiceCallHandler(const QString &handlerId, const QSt
     QObject::connect(d->ofonoVoiceCall, SIGNAL(multipartyChanged(bool)), SIGNAL(multipartyChanged(bool)));
 
     QObject::connect(d->ofonoVoiceCall, SIGNAL(stateChanged(QString)), SLOT(onStatusChanged()));
+    QObject::connect(d->ofonoVoiceCall, &QOfonoVoiceCall::startTimeChanged, this, [this]() {
+        emit startedAtChanged(startedAt());
+    });
 
     QObject::connect(d->ofonoVoiceCall, SIGNAL(validChanged(bool)), SLOT(onValidChanged(bool)));
     if (d->ofonoVoiceCall->isValid()) {
@@ -86,12 +92,22 @@ void OfonoVoiceCallHandler::onValidChanged(bool isValid)
 {
     Q_D(OfonoVoiceCallHandler);
 
-    if (isValid) {
-        // Properties are now ready
-        d->isIncoming = d->ofonoVoiceCall->state() == QLatin1String("incoming");
+    if (isValid && !d->directionKnown) {
+        // Waiting calls are incoming too. Not recomputed when oFono comes
+        // back mid-call, where the state would say "active".
+        const QString state = d->ofonoVoiceCall->state();
+        d->isIncoming = state == QLatin1String("incoming") || state == QLatin1String("waiting");
+        d->directionKnown = true;
     }
 
     emit validChanged(isValid);
+}
+
+bool OfonoVoiceCallHandler::isValid() const
+{
+    TRACE
+    Q_D(const OfonoVoiceCallHandler);
+    return d->ofonoVoiceCall->isValid();
 }
 
 QString OfonoVoiceCallHandler::path() const
@@ -134,7 +150,7 @@ QDateTime OfonoVoiceCallHandler::startedAt() const
     TRACE
     Q_D(const OfonoVoiceCallHandler);
     DEBUG_T("CALL START TIME: %s", qPrintable(d->ofonoVoiceCall->startTime()));
-    return QDateTime::fromString(d->ofonoVoiceCall->startTime(), "");
+    return parseStartTime(d->ofonoVoiceCall->startTime());
 }
 
 int OfonoVoiceCallHandler::duration() const
@@ -195,7 +211,8 @@ AbstractVoiceCallHandler::VoiceCallStatus OfonoVoiceCallHandler::status() const
     } else if (d->filterHasRun && (state == "incoming" || state == "disconnected")) {
         switch (d->filterAction) {
         case ACTION_CONTINUE:
-            return STATUS_INCOMING;
+            // An ended call is disconnected, even if it was incoming
+            return state == "disconnected" ? STATUS_DISCONNECTED : STATUS_INCOMING;
         case ACTION_IGNORE:
             return STATUS_IGNORED;
         case ACTION_REJECT:
@@ -216,10 +233,12 @@ void OfonoVoiceCallHandler::answer()
 {
     TRACE
     Q_D(OfonoVoiceCallHandler);
-    if (status() == STATUS_WAITING)
-        d->ofonoVoiceCallManager->holdAndAnswer();
-    else
+    if (status() == STATUS_WAITING) {
+        if (QOfonoVoiceCallManager *manager = d->ofonoVoiceCallManager)
+            manager->holdAndAnswer();
+    } else {
         d->ofonoVoiceCall->answer();
+    }
 }
 
 void OfonoVoiceCallHandler::hangup()
@@ -231,14 +250,14 @@ void OfonoVoiceCallHandler::hangup()
 
 void OfonoVoiceCallHandler::hold(bool on)
 {
-    Q_UNUSED(on)
     TRACE
     Q_D(OfonoVoiceCallHandler);
     bool isHeld = status() == STATUS_HELD;
-    if (isHeld == on)
+    QOfonoVoiceCallManager *manager = d->ofonoVoiceCallManager;
+    if (isHeld == on || !manager)
         return;
 
-    d->ofonoVoiceCallManager->swapCalls();
+    manager->swapCalls();
 }
 
 void OfonoVoiceCallHandler::deflect(const QString &target)
@@ -252,7 +271,8 @@ void OfonoVoiceCallHandler::sendDtmf(const QString &tones)
 {
     TRACE
     Q_D(OfonoVoiceCallHandler);
-    d->ofonoVoiceCallManager->sendTones(tones);
+    if (QOfonoVoiceCallManager *manager = d->ofonoVoiceCallManager)
+        manager->sendTones(tones);
 }
 
 void OfonoVoiceCallHandler::filter(VoiceCallFilterAction action)
@@ -272,6 +292,66 @@ void OfonoVoiceCallHandler::filter(VoiceCallFilterAction action)
     emit statusChanged(status());
 }
 
+/*
+ * CreateMultiparty joins the active and the held call, so those must be
+ * this call and callHandle. Failures are reported by the provider.
+ */
+void OfonoVoiceCallHandler::merge(const QString &callHandle)
+{
+    TRACE
+    Q_D(OfonoVoiceCallHandler);
+
+    QOfonoVoiceCallManager *manager = d->ofonoVoiceCallManager;
+    if (!manager || !manager->isValid()) {
+        d->provider->reportCallControlError(QStringLiteral("CreateMultiparty: no connection to the modem"));
+        return;
+    }
+
+    const auto calls = d->provider->voiceCalls();
+    const AbstractVoiceCallHandler *other = nullptr;
+    for (AbstractVoiceCallHandler *call : calls) {
+        if (call->handlerId() == callHandle) {
+            other = call;
+            break;
+        }
+    }
+
+    if (!other) {
+        d->provider->reportCallControlError(
+                    QStringLiteral("CreateMultiparty: no call %1 on this modem").arg(callHandle));
+        return;
+    }
+
+    const VoiceCallStatus mine = status();
+    const VoiceCallStatus theirs = other->status();
+    if (!((mine == STATUS_ACTIVE && theirs == STATUS_HELD) || (mine == STATUS_HELD && theirs == STATUS_ACTIVE))) {
+        d->provider->reportCallControlError(QStringLiteral("CreateMultiparty: need one active and one held call"));
+        return;
+    }
+
+    manager->createMultiparty();
+}
+
+// PrivateChat: this call stays active, the rest goes on hold
+void OfonoVoiceCallHandler::split()
+{
+    TRACE
+    Q_D(OfonoVoiceCallHandler);
+
+    QOfonoVoiceCallManager *manager = d->ofonoVoiceCallManager;
+    if (!manager || !manager->isValid()) {
+        d->provider->reportCallControlError(QStringLiteral("PrivateChat: no connection to the modem"));
+        return;
+    }
+
+    if (!isMultiparty()) {
+        d->provider->reportCallControlError(QStringLiteral("PrivateChat: the call is not in a conference"));
+        return;
+    }
+
+    manager->privateChat(path());
+}
+
 void OfonoVoiceCallHandler::timerEvent(QTimerEvent *event)
 {
     TRACE
@@ -280,7 +360,8 @@ void OfonoVoiceCallHandler::timerEvent(QTimerEvent *event)
     // Whilst call is active, increase duration by a second each second.
     if (isOngoing() && event->timerId() == d->durationTimerId) {
         d->duration += d->elapsedTimer.restart();
-        emit this->durationChanged(d->duration);
+        // In seconds, like duration(); d->duration is in milliseconds.
+        emit this->durationChanged(duration());
     }
 }
 
@@ -300,4 +381,16 @@ void OfonoVoiceCallHandler::onStatusChanged()
     }
 
     emit statusChanged(status());
+}
+
+// ofono's StartTime is "%Y-%m-%dT%H:%M:%S%z", e.g. "2024-05-01T12:00:00+0300".
+QDateTime OfonoVoiceCallHandler::parseStartTime(const QString &startTime)
+{
+    QString iso = startTime.trimmed();
+    // Qt's ISO parser wants the offset as +HH:MM
+    const int length = iso.length();
+    if (length > 5 && (iso.at(length - 5) == QLatin1Char('+') || iso.at(length - 5) == QLatin1Char('-'))) {
+        iso.insert(length - 2, QLatin1Char(':'));
+    }
+    return QDateTime::fromString(iso, Qt::ISODate);
 }

@@ -14,7 +14,11 @@ SOURCES += \
     abstractvoicecallhandler.cpp \
     common.cpp
 
-target.path = $$[QT_INSTALL_LIBS]
+
+# Cross builds: QT_INSTALL_LIBS is the host Qt's
+VOICECALL_LIBDIR = $$[QT_INSTALL_LIBS]
+!isEmpty(VOICECALL_INSTALL_LIBDIR): VOICECALL_LIBDIR = $${VOICECALL_INSTALL_LIBDIR}
+target.path = $${VOICECALL_LIBDIR}
 
 develheaders.path = /usr/include/voicecall
 develheaders.files = $$HEADERS

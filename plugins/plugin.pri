@@ -8,5 +8,9 @@ INCLUDEPATH += $$PWD/../lib/src
 
 LIBS += -L$$PWD/../lib/src -lvoicecall
 
-target.path = $$[QT_INSTALL_LIBS]/voicecall/plugins
+
+# Cross builds: QT_INSTALL_LIBS is the host Qt's
+VOICECALL_LIBDIR = $$[QT_INSTALL_LIBS]
+!isEmpty(VOICECALL_INSTALL_LIBDIR): VOICECALL_LIBDIR = $${VOICECALL_INSTALL_LIBDIR}
+target.path = $${VOICECALL_LIBDIR}/voicecall/plugins
 INSTALLS += target

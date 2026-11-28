@@ -3,6 +3,11 @@
 
 #include <QObject>
 #include <QDateTime>
+#include <QtGlobal>
+
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+Q_MOC_INCLUDE("voicecallmodel.h")
+#endif
 
 #include <QDBusInterface>
 #include <QDBusPendingCallWatcher>
@@ -12,8 +17,6 @@ class VoiceCallModel;
 class VoiceCallHandler : public QObject
 {
     Q_OBJECT
-
-    Q_ENUMS(VoiceCallStatus)
 
     Q_PROPERTY(QString handlerId READ handlerId CONSTANT)
     Q_PROPERTY(QString providerId READ providerId CONSTANT)
@@ -41,6 +44,7 @@ public:
         STATUS_WAITING,
         STATUS_DISCONNECTED
     };
+    Q_ENUM(VoiceCallStatus)
 
     explicit VoiceCallHandler(const QString &handlerId, QObject *parent = 0);
     ~VoiceCallHandler();

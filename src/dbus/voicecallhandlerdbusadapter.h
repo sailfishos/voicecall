@@ -45,6 +45,7 @@ class VoiceCallHandlerDBusAdapter : public QDBusAbstractAdaptor
     Q_PROPERTY(bool isForwarded READ isForwarded NOTIFY forwardedChanged)
     Q_PROPERTY(bool isRemoteHeld READ isRemoteHeld NOTIFY remoteHeldChanged)
     Q_PROPERTY(QString bearer READ bearer NOTIFY bearerChanged)
+    Q_PROPERTY(bool isIms READ isIms NOTIFY imsChanged)
     Q_PROPERTY(QString parentHandlerId READ parentHandlerId NOTIFY parentHandlerIdChanged)
     Q_PROPERTY(QStringList childCalls READ childCalls NOTIFY childCallsChanged)
 
@@ -65,6 +66,7 @@ public:
     bool isForwarded() const;
     bool isRemoteHeld() const;
     QString bearer() const;
+    bool isIms() const;
     QString parentHandlerId() const;
     QStringList childCalls() const;
 
@@ -79,6 +81,7 @@ Q_SIGNALS:
     void forwardedChanged(bool);
     void remoteHeldChanged(bool);
     void bearerChanged(QString);
+    void imsChanged(bool);
     void parentHandlerIdChanged(QString);
     void childCallsChanged(QStringList);
 

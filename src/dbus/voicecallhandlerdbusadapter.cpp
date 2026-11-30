@@ -61,6 +61,7 @@ VoiceCallHandlerDBusAdapter::VoiceCallHandlerDBusAdapter(AbstractVoiceCallHandle
     QObject::connect(d->handler, SIGNAL(remoteHeldChanged(bool)), SIGNAL(remoteHeldChanged(bool)));
     QObject::connect(d->handler, &AbstractVoiceCallHandler::bearerChanged,
         this, &VoiceCallHandlerDBusAdapter::bearerChanged);
+    QObject::connect(d->handler, SIGNAL(imsChanged(bool)), SIGNAL(imsChanged(bool)));
     QObject::connect(d->handler, SIGNAL(parentHandlerIdChanged(QString)), SIGNAL(parentHandlerIdChanged(QString)));
     QObject::connect(d->handler, &AbstractVoiceCallHandler::childCallsChanged, this, [this]() { emit childCallsChanged(childCalls()); });
 }
@@ -158,6 +159,16 @@ QString VoiceCallHandlerDBusAdapter::bearer() const
 {
     Q_D(const VoiceCallHandlerDBusAdapter);
     return d->handler->bearer();
+}
+
+/*!
+  Returns whether this voice call is carried over IMS: VoLTE/VoNR, or
+  VoWiFi when bearer() is "iwlan".
+*/
+bool VoiceCallHandlerDBusAdapter::isIms() const
+{
+    Q_D(const VoiceCallHandlerDBusAdapter);
+    return d->handler->isIms();
 }
 
 /*!
@@ -327,6 +338,7 @@ QVariantMap VoiceCallHandlerDBusAdapter::getProperties()
     props.insert("isForwarded", QVariant(isForwarded()));
     props.insert("isRemoteHeld", QVariant(isRemoteHeld()));
     props.insert("bearer", QVariant(bearer()));
+    props.insert("isIms", QVariant(isIms()));
     props.insert("parentHandlerId", QVariant(parentHandlerId()));
     props.insert("childCalls", QVariant(childCalls()));
 

@@ -46,6 +46,7 @@ class AbstractVoiceCallHandler : public QObject
     Q_PROPERTY(bool isForwarded READ isForwarded NOTIFY forwardedChanged)
     Q_PROPERTY(bool isRemoteHeld READ isRemoteHeld NOTIFY remoteHeldChanged)
     Q_PROPERTY(QString bearer READ bearer NOTIFY bearerChanged)
+    Q_PROPERTY(bool isIms READ isIms NOTIFY imsChanged)
     Q_PROPERTY(QString parentHandlerId READ parentHandlerId NOTIFY parentHandlerIdChanged)
     Q_PROPERTY(QList<AbstractVoiceCallHandler*> childCalls READ childCalls NOTIFY childCallsChanged)
 
@@ -84,6 +85,9 @@ public:
     virtual bool isEmergency() const = 0;
     virtual bool isForwarded() const = 0;
     virtual bool isRemoteHeld() const = 0;
+    // The call goes over IMS, not circuit-switched; with bearer() it tells
+    // VoLTE/VoNR from VoWiFi. Providers that cannot tell keep the default.
+    virtual bool isIms() const { return false; }
     virtual QString parentHandlerId() const = 0;
     virtual QList<AbstractVoiceCallHandler*> childCalls() const = 0;
 
@@ -101,6 +105,7 @@ Q_SIGNALS:
     void multipartyChanged(bool);
     void forwardedChanged(bool);
     void remoteHeldChanged(bool);
+    void imsChanged(bool);
     void parentHandlerIdChanged(QString);
     void childCallsChanged();
     void bearerChanged(const QString &bearer);

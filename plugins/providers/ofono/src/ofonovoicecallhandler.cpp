@@ -79,6 +79,7 @@ OfonoVoiceCallHandler::OfonoVoiceCallHandler(const QString &handlerId, const QSt
         this, [this](const QString &bearer) {
             Q_EMIT bearerChanged(normalizedBearer(bearer));
         });
+    QObject::connect(d->ofonoVoiceCall, SIGNAL(imsChanged(bool)), SIGNAL(imsChanged(bool)));
 
     QObject::connect(d->ofonoVoiceCall, SIGNAL(stateChanged(QString)), SLOT(onStatusChanged()));
 
@@ -195,6 +196,13 @@ QString OfonoVoiceCallHandler::bearer() const
 {
     Q_D(const OfonoVoiceCallHandler);
     return normalizedBearer(d->ofonoVoiceCall->bearer());
+}
+
+bool OfonoVoiceCallHandler::isIms() const
+{
+    TRACE
+    Q_D(const OfonoVoiceCallHandler);
+    return d->ofonoVoiceCall->ims();
 }
 
 AbstractVoiceCallHandler::VoiceCallStatus OfonoVoiceCallHandler::status() const

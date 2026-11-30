@@ -52,6 +52,7 @@ public:
     bool isForwarded() const;
     bool isRemoteHeld() const;
     QString bearer() const override;
+    bool isIms() const override;
 
     // TODO: unimplemented - JB#35997
     QString parentHandlerId() const { return QString(); }

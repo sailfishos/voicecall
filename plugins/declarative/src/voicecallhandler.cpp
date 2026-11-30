@@ -52,6 +52,7 @@ public:
         , multiparty(false)
         , forwarded(false)
         , remoteHeld(false)
+        , ims(false)
     {}
 
     VoiceCallHandler *q_ptr;
@@ -77,6 +78,7 @@ public:
     bool forwarded;
     bool remoteHeld;
     QString bearer;
+    bool ims;
 };
 
 /*!
@@ -134,6 +136,7 @@ void VoiceCallHandler::initialize()
                                           &VoiceCallBearerInterface::bearerChanged,
                                           this,
                                           &VoiceCallHandler::onBearerChanged);
+        success &= (bool)QObject::connect(d->interface, SIGNAL(imsChanged(bool)), SLOT(onImsChanged(bool)));
         success &= (bool)QObject::connect(d->interface, SIGNAL(parentHandlerIdChanged(QString)), SLOT(onMultipartyHandlerIdChanged(QString)));
         success &= (bool)QObject::connect(d->interface, SIGNAL(childCallsChanged(QStringList)), SLOT(onChildCallsChanged(QStringList)));
     }
@@ -169,6 +172,7 @@ void VoiceCallHandler::onGetPropertiesFinished(QDBusPendingCallWatcher *watcher)
         d->forwarded = props["isForwarded"].toBool();
         d->remoteHeld = props["isRemoteHeld"].toBool();
         d->bearer = props["bearer"].toString();
+        d->ims = props["isIms"].toBool();
         d->parentHandlerId = props["parentHandlerId"].toString();
 
         emit durationChanged();
@@ -184,6 +188,8 @@ void VoiceCallHandler::onGetPropertiesFinished(QDBusPendingCallWatcher *watcher)
             emit forwardedChanged();
         if (d->remoteHeld)
             emit isRemoteHeld();
+        if (d->ims)
+            emit imsChanged();
         if (!d->parentHandlerId.isEmpty()) {
             d->parentCall = VoiceCallManager::getCallHandler(d->parentHandlerId);
             emit parentCallChanged();
@@ -250,6 +256,14 @@ void VoiceCallHandler::onForwardedChanged(bool forwarded)
     Q_D(VoiceCallHandler);
     d->forwarded = forwarded;
     emit forwardedChanged();
+}
+
+void VoiceCallHandler::onImsChanged(bool ims)
+{
+    TRACE
+    Q_D(VoiceCallHandler);
+    d->ims = ims;
+    emit imsChanged();
 }
 
 void VoiceCallHandler::onRemoteHeldChanged(bool remoteHeld)
@@ -402,6 +416,16 @@ VoiceCallHandler* VoiceCallHandler::parentCall() const
 {
     Q_D(const VoiceCallHandler);
     return d->parentCall.data();
+}
+
+/*!
+  Returns whether this voice call is carried over IMS (VoLTE).
+ */
+bool VoiceCallHandler::isIms() const
+{
+    TRACE
+    Q_D(const VoiceCallHandler);
+    return d->ims;
 }
 
 /*!

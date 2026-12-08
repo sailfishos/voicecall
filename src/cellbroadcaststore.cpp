@@ -274,11 +274,19 @@ bool presentationEligible(const QVariantMap &properties)
     if (valueString(properties, "CellBroadcastLanguageFilter") == QLatin1String("none")) {
         return true;
     }
-    if (valueString(properties, "CellBroadcastLanguageRole") != QLatin1String("additional")) {
+    const bool filterRange = properties.value(QStringLiteral("CellBroadcastFilterLanguage")).toBool();
+    if (!filterRange
+            && valueString(properties, "CellBroadcastLanguageRole") != QLatin1String("additional")) {
         return true;
     }
+    const QString systemLanguage = languageCode(QLocale::system().name());
+    const QString secondLanguage = languageCode(
+                valueString(properties, "CellBroadcastSecondLanguageCode"));
+    if (filterRange && !secondLanguage.isEmpty() && secondLanguage != systemLanguage) {
+        return false;
+    }
     const QString language = languageCode(valueString(properties, "Language"));
-    return language.isEmpty() || language == languageCode(QLocale::system().name());
+    return language.isEmpty() || language == systemLanguage;
 }
 
 int languageScore(const QVariantMap &properties)
@@ -286,7 +294,9 @@ int languageScore(const QVariantMap &properties)
     const QString role = valueString(properties, "CellBroadcastLanguageRole");
     const QString language = languageCode(valueString(properties, "Language"));
     const QString systemLanguage = languageCode(QLocale::system().name());
-    if (role == QLatin1String("additional") && language == systemLanguage) {
+    if ((role == QLatin1String("additional")
+         || properties.value(QStringLiteral("CellBroadcastFilterLanguage")).toBool())
+            && language == systemLanguage) {
         return 3;
     }
     if (role == QLatin1String("local")) {
@@ -807,8 +817,9 @@ CellBroadcastStore::StoreResult CellBroadcastStore::store(
             && candidateRawGeometry != currentRawGeometry;
     const bool candidateSelected = firstMessage
             || ((newer || preferredLanguage)
-                && (eligible || (state != Active && state != Pending
-                                 && state != AwaitingLocation)));
+                && (eligible || state == Suppressed
+                    || (state == Acknowledged
+                        && !properties.value(QStringLiteral("CellBroadcastFilterLanguage")).toBool())));
     const bool firstPresentable = state == Suppressed && currentGeoState.isEmpty();
     const bool candidateNeedsGeoCheck = candidateSelected && eligible
             && needsGeoCheck(jsonProperties)

@@ -340,6 +340,7 @@ bool CellBroadcastCatalog::load(const QString &path)
         const QJsonObject entryObject = entryIt.value().toObject();
         CellBroadcastCatalogEntry entry;
         entry.plmn = entryObject.value(QStringLiteral("plmn")).toString();
+        entry.secondLanguageCode = entryObject.value(QStringLiteral("secondLanguageCode")).toString();
         entry.alertSystem = entryObject.value(QStringLiteral("alertSystem")).toString();
         entry.defaultAttentionProfile = entryObject.value(QStringLiteral("defaultAttentionProfile")).toString();
         entry.defaultVibrationProfile = entryObject.value(
@@ -395,6 +396,7 @@ bool CellBroadcastCatalog::load(const QString &path)
                 range.to = rangeObject.value(QStringLiteral("to")).toInt();
                 range.mandatory = rangeObject.value(QStringLiteral("mandatory")).toBool();
                 range.apply = rangeObject.value(QStringLiteral("apply")).toBool(true);
+                range.filterLanguage = rangeObject.value(QStringLiteral("filterLanguage")).toBool();
                 range.languageRole = rangeObject.value(QStringLiteral("languageRole")).toString();
                 range.vibrationPattern = vibrationPattern(
                             rangeObject.value(QStringLiteral("vibrationPattern")));

@@ -24,7 +24,7 @@ public:
     VoiceCallHandlerPrivate(VoiceCallHandler *q, const QString &pHandlerId)
         : q_ptr(q)
         , handlerId(pHandlerId)
-        , interface(NULL)
+        , interface(nullptr)
         , childCalls(0)
         , parentCall(0)
         , connected(false)
@@ -74,7 +74,7 @@ VoiceCallHandler::VoiceCallHandler(const QString &handlerId, QObject *parent)
                                       QDBusConnection::sessionBus(),
                                       this);
 
-    QTimer::singleShot(0, this, SLOT(initialize()));
+    QTimer::singleShot(0, this, &VoiceCallHandler::initialize);
 }
 
 VoiceCallHandler::~VoiceCallHandler()
@@ -113,7 +113,7 @@ void VoiceCallHandler::initialize()
     }
 
     if (!(d->connected = success)) {
-        QTimer::singleShot(2000, this, SLOT(initialize()));
+        QTimer::singleShot(2000, this, &VoiceCallHandler::initialize);
     } else {
         QDBusPendingCall call = d->interface->asyncCall("getProperties");
         QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(call, this);

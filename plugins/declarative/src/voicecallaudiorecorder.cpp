@@ -381,4 +381,3 @@ void VoiceCallAudioRecorder::terminateRecording()
         emit recordingChanged();
     }
 }
-

@@ -35,8 +35,9 @@ class AbstractVoiceCallProvider : public QObject
     Q_PROPERTY(QString errorString READ errorString NOTIFY error)
 
 public:
-    explicit AbstractVoiceCallProvider(QObject *parent = 0) : QObject(parent) {/* ... */}
-    virtual ~AbstractVoiceCallProvider() {/* ... */}
+    explicit AbstractVoiceCallProvider(QObject *parent = 0)
+        : QObject(parent) {}
+    virtual ~AbstractVoiceCallProvider() {}
 
     virtual QString providerId() const = 0;
     virtual QString providerType() const = 0;

@@ -25,29 +25,28 @@
 QString AbstractVoiceCallHandler::statusText() const
 {
     TRACE
-    switch(status())
-    {
-        case STATUS_ACTIVE:
-            return "active";
-        case STATUS_HELD:
-            return "held";
-        case STATUS_DIALING:
-            return "dialing";
-        case STATUS_ALERTING:
-            return "alerting";
-        case STATUS_INCOMING:
-            return "incoming";
-        case STATUS_WAITING:
-            return "waiting";
-        case STATUS_DISCONNECTED:
-            return "disconnected";
-        case STATUS_REJECTED:
-            return "rejected";
-        case STATUS_IGNORED:
-            return "ignored";
+    switch (status()) {
+    case STATUS_ACTIVE:
+        return "active";
+    case STATUS_HELD:
+        return "held";
+    case STATUS_DIALING:
+        return "dialing";
+    case STATUS_ALERTING:
+        return "alerting";
+    case STATUS_INCOMING:
+        return "incoming";
+    case STATUS_WAITING:
+        return "waiting";
+    case STATUS_DISCONNECTED:
+        return "disconnected";
+    case STATUS_REJECTED:
+        return "rejected";
+    case STATUS_IGNORED:
+        return "ignored";
 
-        default:
-            return "null";
+    default:
+        return "null";
     }
 }
 

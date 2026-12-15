@@ -30,8 +30,8 @@ class AudioCallPolicyProxyPrivate
 public:
     AudioCallPolicyProxyPrivate(AudioCallPolicyProxy *q, AbstractVoiceCallHandler *s)
         : q_ptr(q), subject(s),
-          resourceSet(NULL), onAcquireReceiver(NULL)
-    { /* ... */ }
+          resourceSet(nullptr), onAcquireReceiver(nullptr)
+    {}
 
     AudioCallPolicyProxy        *q_ptr;
     AbstractVoiceCallHandler    *subject;

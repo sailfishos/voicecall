@@ -30,4 +30,3 @@ void VoiceCallPlugin::registerTypes(const char *uri)
 
     qmlRegisterType<VoiceCallManager>(uri, 1, 0, "VoiceCallManager");
 }
-

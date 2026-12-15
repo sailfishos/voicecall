@@ -1,6 +1,6 @@
 Name:       voicecall-qt5
-Summary:    Dialer engine for Nemo Mobile
-Version:    0.8.0
+Summary:    Dialer engine
+Version:    0.9.4
 Release:    1
 License:    ASL 2.0 and GPLv2+ and LGPLv2+ and BSD
 URL:        https://github.com/sailfishos/voicecall
@@ -29,8 +29,6 @@ BuildRequires:  pkgconfig(systemd)
 BuildRequires:  pkgconfig(mlite5)
 BuildRequires:  pkgconfig(ssu-sysinfo)
 BuildRequires:  libqofono-qt5-devel >= 0.131
-BuildRequires:  oneshot
-%{_oneshot_requires_post}
 
 %description
 %{summary}.
@@ -100,17 +98,12 @@ ln -s ../voicecall-manager.service %{buildroot}%{_userunitdir}/user-session.targ
 mkdir -p %{buildroot}%{_datadir}/mapplauncherd/privileges.d
 install -m 644 -p %{SOURCE1} %{buildroot}%{_datadir}/mapplauncherd/privileges.d/
 
-chmod +x %{buildroot}/%{_oneshotdir}/*
-
 %post
 /sbin/ldconfig
 if [ "$1" -ge 1 ]; then
 systemctl-user daemon-reload || :
 systemctl-user restart voicecall-manager.service || :
 fi
-
-# run now for sufficient permissions to move to privileged dir
-%{_bindir}/add-oneshot --now phone-move-recordings-dir || :
 
 %postun
 /sbin/ldconfig
@@ -143,7 +136,6 @@ fi
 %{_datadir}/ngfd/events.d/cellbroadcast_attention.ini
 %{_sysconfdir}/pulse/xpolicy.conf.d/50-cellbroadcast-critical.conf
 %{_datadir}/mapplauncherd/privileges.d/*
-%{_oneshotdir}/phone-move-recordings-dir
 
 %files devel
 %{_libdir}/libvoicecall.so

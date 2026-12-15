@@ -136,8 +136,7 @@ QVariant VoiceCallModel::data(const QModelIndex &index, int role) const
 
     VoiceCallHandler *handler = this->instance(index.row());
 
-    switch(role)
-    {
+    switch (role) {
     case Qt::DisplayRole:
         return QVariant(handler->lineId());
     case ROLE_PROVIDER_ID:
@@ -242,7 +241,7 @@ VoiceCallHandler* VoiceCallModel::instance(const QString &handlerId) const
             return handler.data();
     }
 
-    return NULL;
+    return nullptr;
 }
 
 void VoiceCallModel::propertyChanged()

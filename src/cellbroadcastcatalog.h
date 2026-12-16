@@ -35,6 +35,7 @@ struct CellBroadcastCatalogRange
     bool mandatory;
     bool apply;
     QString languageRole;
+    bool filterLanguage;
     QList<int> vibrationPattern;
 };
 
@@ -91,6 +92,7 @@ struct CellBroadcastCatalogEntry
 {
     QString plmn;
     QString alertSystem;
+    QString secondLanguageCode;
     QString defaultAttentionProfile;
     QString defaultVibrationProfile;
     QList<int> defaultVibrationPattern;

@@ -473,6 +473,11 @@ void CellBroadcastDaemon::receiveBroadcast(const QString &path,
         alertProperties.insert(QStringLiteral("CellBroadcastEnabled"), false);
     }
 
+    if (alertProperties.value(QStringLiteral("CellBroadcastDisplay")).toString().isEmpty()) {
+        alertProperties.insert(QStringLiteral("CellBroadcastDisplay"),
+                               QStringLiteral("alert"));
+    }
+
     const CellBroadcastStore::StoreResult result = m_store->store(text, alertProperties);
     if (!result.stored) {
         qCritical() << "Unable to persist Cell Broadcast alert; withholding presentation:"

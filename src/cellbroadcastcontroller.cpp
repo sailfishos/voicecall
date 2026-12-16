@@ -526,6 +526,13 @@ QVariantMap CellBroadcastController::messagePropertiesForChannel(
             properties.insert(QStringLiteral("CellBroadcastDisplay"), category.display);
             properties.insert(QStringLiteral("CellBroadcastSourceRef"), category.sourceRef);
             properties.insert(QStringLiteral("CellBroadcastLanguageRole"), range.languageRole);
+            if (range.filterLanguage) {
+                properties.insert(QStringLiteral("CellBroadcastFilterLanguage"), true);
+                if (!active.entry.secondLanguageCode.isEmpty()) {
+                    properties.insert(QStringLiteral("CellBroadcastSecondLanguageCode"),
+                                      active.entry.secondLanguageCode);
+                }
+            }
             properties.insert(QStringLiteral("CellBroadcastUserConfigurable"),
                               category.userConfigurable);
             properties.insert(QStringLiteral("CellBroadcastSettingsVisible"),

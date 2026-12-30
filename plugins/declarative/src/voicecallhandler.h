@@ -16,7 +16,7 @@ class VoiceCallHandler : public QObject
     Q_ENUMS(VoiceCallStatus)
 
     Q_PROPERTY(QString handlerId READ handlerId CONSTANT)
-    Q_PROPERTY(QString providerId READ providerId CONSTANT)
+    Q_PROPERTY(QString providerId READ providerId NOTIFY providerIdChanged)
     Q_PROPERTY(int status READ status NOTIFY statusChanged)
     Q_PROPERTY(QString statusText READ statusText NOTIFY statusChanged)
     Q_PROPERTY(QString lineId READ lineId NOTIFY lineIdChanged)
@@ -27,6 +27,7 @@ class VoiceCallHandler : public QObject
     Q_PROPERTY(bool isMultiparty READ isMultiparty NOTIFY multipartyChanged)
     Q_PROPERTY(bool isForwarded READ isForwarded NOTIFY forwardedChanged)
     Q_PROPERTY(bool isRemoteHeld READ isRemoteHeld NOTIFY remoteHeldChanged)
+    Q_PROPERTY(QString bearer READ bearer NOTIFY bearerChanged)
     Q_PROPERTY(VoiceCallModel* childCalls READ childCalls NOTIFY childCallsChanged)
     Q_PROPERTY(VoiceCallHandler* parentCall READ parentCall NOTIFY parentCallChanged)
 
@@ -59,11 +60,13 @@ public:
     bool isEmergency() const;
     bool isForwarded() const;
     bool isRemoteHeld() const;
+    QString bearer() const;
     VoiceCallModel* childCalls() const;
     VoiceCallHandler* parentCall() const;
 
 Q_SIGNALS:
     void error(const QString &error);
+    void providerIdChanged();
     void statusChanged();
     void lineIdChanged();
     void durationChanged();
@@ -72,6 +75,7 @@ Q_SIGNALS:
     void multipartyChanged();
     void forwardedChanged();
     void remoteHeldChanged();
+    void bearerChanged();
     void childCallsChanged();
     void childCallsListChanged();
     void parentCallChanged();
@@ -98,6 +102,7 @@ private Q_SLOTS:
     void onMultipartyChanged(bool multiparty);
     void onForwardedChanged(bool forwarded);
     void onRemoteHeldChanged(bool remoteHeld);
+    void onBearerChanged(const QString &bearer);
     void onMultipartyHandlerIdChanged(QString handlerId);
     void onChildCallsChanged(const QStringList &);
     void onGetPropertiesFinished(QDBusPendingCallWatcher *watcher);

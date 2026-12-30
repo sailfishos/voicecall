@@ -12,4 +12,11 @@
       </case>
     </set>
   </suite>
+  <suite name="voicecall-handler-tests" domain="mw">
+    <set name="unit-tests" feature="Voice calls">
+      <case manual="false" name="bearer">
+        <step>/opt/tests/voicecall/tst_callbearer</step>
+      </case>
+    </set>
+  </suite>
 </testdefinition>

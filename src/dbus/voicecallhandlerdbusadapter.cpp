@@ -23,6 +23,8 @@
 
 #include "abstractvoicecallprovider.h"
 
+#include <QMetaProperty>
+
 /*!
   \class VoiceCallHandlerDBusAdapter
   \brief The D-Bus adapter for the voice call manager service.
@@ -61,6 +63,14 @@ VoiceCallHandlerDBusAdapter::VoiceCallHandlerDBusAdapter(AbstractVoiceCallHandle
     QObject::connect(d->handler, SIGNAL(remoteHeldChanged(bool)), SIGNAL(remoteHeldChanged(bool)));
     QObject::connect(d->handler, SIGNAL(parentHandlerIdChanged(QString)), SIGNAL(parentHandlerIdChanged(QString)));
     QObject::connect(d->handler, &AbstractVoiceCallHandler::childCallsChanged, this, [this]() { emit childCallsChanged(childCalls()); });
+
+    // Providers can expose a bearer without extending the handler vtable.
+    const QMetaObject *meta = handler->metaObject();
+    const QMetaProperty prop = meta->property(meta->indexOfProperty("bearer"));
+    if (prop.isValid() && prop.hasNotifySignal()) {
+        connect(handler, prop.notifySignal(), this,
+                QMetaMethod::fromSignal(&VoiceCallHandlerDBusAdapter::bearerChanged));
+    }
 }
 
 VoiceCallHandlerDBusAdapter::~VoiceCallHandlerDBusAdapter()
@@ -150,6 +160,13 @@ bool VoiceCallHandlerDBusAdapter::isRemoteHeld() const
 {
     Q_D(const VoiceCallHandlerDBusAdapter);
     return d->handler->isRemoteHeld();
+}
+
+QString VoiceCallHandlerDBusAdapter::bearer() const
+{
+    Q_D(const VoiceCallHandlerDBusAdapter);
+    const QString value = d->handler->property("bearer").toString();
+    return value.isEmpty() ? QStringLiteral("unknown") : value;
 }
 
 /*!
@@ -318,6 +335,7 @@ QVariantMap VoiceCallHandlerDBusAdapter::getProperties()
     props.insert("isMultiparty", QVariant(isMultiparty()));
     props.insert("isForwarded", QVariant(isForwarded()));
     props.insert("isRemoteHeld", QVariant(isRemoteHeld()));
+    props.insert("bearer", QVariant(bearer()));
     props.insert("parentHandlerId", QVariant(parentHandlerId()));
     props.insert("childCalls", QVariant(childCalls()));
 

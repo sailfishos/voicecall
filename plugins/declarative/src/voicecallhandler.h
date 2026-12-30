@@ -16,7 +16,7 @@ class VoiceCallHandler : public QObject
     Q_ENUMS(VoiceCallStatus)
 
     Q_PROPERTY(QString handlerId READ handlerId CONSTANT)
-    Q_PROPERTY(QString providerId READ providerId CONSTANT)
+    Q_PROPERTY(QString providerId READ providerId NOTIFY providerIdChanged)
     Q_PROPERTY(int status READ status NOTIFY statusChanged)
     Q_PROPERTY(QString statusText READ statusText NOTIFY statusChanged)
     Q_PROPERTY(QString lineId READ lineId NOTIFY lineIdChanged)
@@ -64,6 +64,7 @@ public:
 
 Q_SIGNALS:
     void error(const QString &error);
+    void providerIdChanged();
     void statusChanged();
     void lineIdChanged();
     void durationChanged();

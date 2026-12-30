@@ -144,6 +144,7 @@ void VoiceCallHandler::onGetPropertiesFinished(QDBusPendingCallWatcher *watcher)
         d->remoteHeld = props["isRemoteHeld"].toBool();
         d->parentHandlerId = props["parentHandlerId"].toString();
 
+        emit providerIdChanged();
         emit durationChanged();
         emit statusChanged();
         emit lineIdChanged();
